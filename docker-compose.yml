@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_KEY=${SUPABASE_KEY}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - LLAMA_API_URL=${LLAMA_API_URL:-http://ollama:11434/api/generate}
+      - SECRET_KEY=${SECRET_KEY}
+      - CORS_ORIGINS=http://localhost:8080
+    volumes:
+      - ./backend/app:/app/app
+      - uploads:/app/uploads
+    depends_on:
+      - ollama
+    networks:
+      - auracivic
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    networks:
+      - auracivic
+    # Pull llama3 model on first run
+    entrypoint: >
+      sh -c "
+        ollama serve &
+        sleep 5
+        ollama pull llama3
+        wait
+      "
+
+  # Optional: Supabase local development
+  # supabase:
+  #   image: supabase/supabase-local:latest
+  #   ports:
+  #     - "54321:54321"
+  #     - "54322:54322"
+  #   environment:
+  #     - POSTGRES_PASSWORD=postgres
+  #   volumes:
+  #     - supabase_data:/var/lib/postgresql/data
+  #   networks:
+  #     - auracivic
+
+volumes:
+  uploads:
+  ollama:
+  # supabase_data:
+
+networks:
+  auracivic:
+    driver: bridge
